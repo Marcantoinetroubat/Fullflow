@@ -27,6 +27,7 @@ import com.newoether.agora.data.SettingsManager
 import com.newoether.agora.data.ShellDeviceConfig
 import com.newoether.agora.data.McpServerConfig
 import com.newoether.agora.data.SystemPromptEntry
+import com.newoether.agora.data.memory.MemoryTierSettings
 import com.newoether.agora.model.ModelId
 import com.newoether.agora.model.OpenAiServiceTiers
 import com.newoether.agora.model.ToolCallDisplayModes
@@ -172,6 +173,23 @@ class SettingsRepository(
     val accessPastConversations: StateFlow<Boolean> = hot(settingsManager.accessPastConversations, true)
     val accessSavedMemories: StateFlow<Boolean> = hot(settingsManager.accessSavedMemories, true)
     val accessActiveMemory: StateFlow<Boolean> = hot(settingsManager.accessActiveMemory, true)
+    val memoryTiersEnabled: StateFlow<Boolean> = hot(settingsManager.memoryTiersEnabled, true)
+    val mctTokenBudget: StateFlow<Int> = hot(
+        settingsManager.mctTokenBudget,
+        MemoryTierSettings.DEFAULT_MCT_TOKEN_BUDGET,
+    )
+    val mmtRetentionDays: StateFlow<Int> = hot(
+        settingsManager.mmtRetentionDays,
+        MemoryTierSettings.DEFAULT_MMT_RETENTION_DAYS,
+    )
+    val mltPromotionMinScorePercent: StateFlow<Int> = hot(
+        settingsManager.mltPromotionMinScorePercent,
+        MemoryTierSettings.DEFAULT_MLT_MIN_SCORE_PERCENT,
+    )
+    val mltPromotionRepeats: StateFlow<Int> = hot(
+        settingsManager.mltPromotionRepeats,
+        MemoryTierSettings.DEFAULT_MLT_PROMOTION_REPEATS,
+    )
     val accessSkills: StateFlow<Boolean> = hot(settingsManager.accessSkills, true)
     val accessSkillsModify: StateFlow<Boolean> = hot(settingsManager.accessSkillsModify, true)
     val ragSearchEnabled: StateFlow<Boolean> = hot(settingsManager.ragSearchEnabled, false)
@@ -635,6 +653,13 @@ class SettingsRepository(
     fun setAccessPastConversations(enabled: Boolean) = scope.launch { settingsManager.saveAccessPastConversations(enabled) }
     fun setAccessSavedMemories(enabled: Boolean) = scope.launch { settingsManager.saveAccessSavedMemories(enabled) }
     fun setAccessActiveMemory(enabled: Boolean) = scope.launch { settingsManager.saveAccessActiveMemory(enabled) }
+    fun setMemoryTiersEnabled(enabled: Boolean) = scope.launch { settingsManager.saveMemoryTiersEnabled(enabled) }
+    fun setMctTokenBudget(budget: Int) = scope.launch { settingsManager.saveMctTokenBudget(budget) }
+    fun setMmtRetentionDays(days: Int) = scope.launch { settingsManager.saveMmtRetentionDays(days) }
+    fun setMltPromotionMinScorePercent(percent: Int) =
+        scope.launch { settingsManager.saveMltPromotionMinScorePercent(percent) }
+    fun setMltPromotionRepeats(repeats: Int) =
+        scope.launch { settingsManager.saveMltPromotionRepeats(repeats) }
     fun setAccessSkills(enabled: Boolean) = scope.launch { settingsManager.saveAccessSkills(enabled) }
     fun setAccessSkillsModify(enabled: Boolean) = scope.launch { settingsManager.saveAccessSkillsModify(enabled) }
     fun setRagSearchEnabled(enabled: Boolean) = scope.launch { settingsManager.saveRagSearchEnabled(enabled) }

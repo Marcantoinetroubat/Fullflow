@@ -169,7 +169,7 @@ class GenerationTerminalSettlementControllerTest {
         onTerminalNotification: (String, String, MessageStatus) -> Unit = { _, _, _ -> },
     ) = GenerationTerminalSettlementController(
         conversations = conversations,
-        stopFinalizer = GenerationFinalizer(conversations) { _, _ -> },
+        stopFinalizer = GenerationFinalizer(conversations, { _, _ -> }),
         runFinalizationEffects = RunFinalizationEffectCoordinator(),
         failureText = { "Failed to generate" },
         toUiMessage = { entity ->

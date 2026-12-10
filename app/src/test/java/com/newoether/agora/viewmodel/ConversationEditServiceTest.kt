@@ -218,7 +218,7 @@ class ConversationEditServiceTest {
                 events += "project:${messages.joinToString(",") { it.id }}"
             },
             awaitProjectedPath = { _, messageId -> events += "await:$messageId" },
-            onUserMessagePersisted = { messageId, text ->
+            onUserMessagePersisted = { _, messageId, text ->
                 events += "indexed:$messageId:$text"
             },
             idFactory = ids::removeFirst,

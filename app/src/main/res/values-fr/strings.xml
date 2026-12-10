@@ -1294,4 +1294,22 @@
     <string name="audio_supported_formats">Formats supportés : MP3, WAV, M4A, OGG, AAC, FLAC</string>
     <string name="audio_studio_hub_title">Studio Audio &amp; Voix</string>
     <string name="audio_studio_hub_subtitle">Transcription temps réel, TTS naturel &amp; fichiers audio</string>
+
+    <!-- Settings - Three-tier memory -->
+    <string name="memory_tiers_title">Mémoire à trois niveaux</string>
+    <string name="memory_tiers_enable">Activer la mémoire 3 niveaux</string>
+    <string name="memory_tiers_enable_desc">La mémoire de travail (MCT) et le journal de session (MMT) sont injectés dans les prompts ; les notes durables vont dans MLT</string>
+    <string name="memory_tier_stats_desc">MCT = mémoire de travail en RAM · MMT = journal quotidien durable · MLT = notes à long terme</string>
+    <string name="memory_tier_stats">MCT %1$d · MMT %2$d · MLT %3$d</string>
+    <string name="memory_mct_budget">Budget mémoire de travail (MCT)</string>
+    <string name="memory_mct_budget_value">%1$d tokens</string>
+    <string name="memory_mmt_retention">Rétention du journal (MMT)</string>
+    <string name="memory_mmt_retention_value">%1$d jours</string>
+    <string name="memory_mlt_threshold">Seuil de promotion (MLT)</string>
+    <string name="memory_mlt_threshold_value">%1$d%%</string>
+    <string name="memory_mlt_repeats">Répétitions requises pour la promotion</string>
+    <string name="memory_mlt_repeats_value">%1$d</string>
+    <string name="memory_purge_journal">Effacer le journal de session</string>
+    <string name="memory_purge_journal_desc">Supprime le journal MMT et la mémoire RAM. Les notes MLT persistantes sont conservées.</string>
+    <string name="memory_purge_journal_done">Mémoire de session effacée</string>
 </resources>

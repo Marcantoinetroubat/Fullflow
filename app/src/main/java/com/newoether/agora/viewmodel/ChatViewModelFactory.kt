@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.newoether.agora.data.AutoBackupManager
 import com.newoether.agora.data.MemoryManager
+import com.newoether.agora.data.memory.MemoryOrchestrator
 import com.newoether.agora.data.SkillManager
 import com.newoether.agora.data.SettingsManager
 import com.newoether.agora.api.local.LocalProvider
@@ -30,6 +31,7 @@ class ChatViewModelFactory(
     private val chatDao: ChatDao,
     private val settingsManager: SettingsManager,
     private val memoryManager: MemoryManager,
+    private val memoryOrchestrator: MemoryOrchestrator,
     private val skillManager: SkillManager,
     private val context: Context,
     private val sandboxFactory: SandboxManagerFactory? = null,
@@ -55,7 +57,7 @@ class ChatViewModelFactory(
         if (modelClass.isAssignableFrom(ChatViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
             return ChatViewModel(
-                application, database, chatDao, settingsManager, memoryManager, skillManager, context, sandboxFactory,
+                application, database, chatDao, settingsManager, memoryManager, memoryOrchestrator, skillManager, context, sandboxFactory,
                 autoBackupManager, conversationRepository, settingsRepository,
                 conversationSettingsTransfers, startProcessServices, localProvider, providerRegistry,
                 taskManager, loopManager, automationToolProvider, conversationExecutionCoordinator,

@@ -6,6 +6,7 @@ import com.newoether.agora.model.ThinkingLevels
 import com.newoether.agora.model.ContextBudget
 import com.newoether.agora.model.ThinkingSegmentDisplayModes
 import com.newoether.agora.model.ToolCallDisplayModes
+import com.newoether.agora.data.memory.MemoryTierSettings
 import com.newoether.agora.util.DebugLog
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.preferencesDataStore
@@ -146,6 +147,20 @@ class SettingsManager(private val context: Context) {
     val accessPastConversations: Flow<Boolean> = context.dataStore.data.map { it[ACCESS_PAST_CONVERSATIONS] ?: true }
     val accessSavedMemories: Flow<Boolean> = context.dataStore.data.map { it[ACCESS_SAVED_MEMORIES] ?: true }
     val accessActiveMemory: Flow<Boolean> = context.dataStore.data.map { it[ACCESS_ACTIVE_MEMORY] ?: true }
+    val memoryTiersEnabled: Flow<Boolean> =
+        context.dataStore.data.map { it[MEMORY_TIERS_ENABLED] ?: true }
+    val mctTokenBudget: Flow<Int> =
+        context.dataStore.data.map { it[MCT_TOKEN_BUDGET] ?: MemoryTierSettings.DEFAULT_MCT_TOKEN_BUDGET }
+    val mmtRetentionDays: Flow<Int> =
+        context.dataStore.data.map { it[MMT_RETENTION_DAYS] ?: MemoryTierSettings.DEFAULT_MMT_RETENTION_DAYS }
+    val mltPromotionMinScorePercent: Flow<Int> =
+        context.dataStore.data.map {
+            it[MLT_PROMOTION_MIN_SCORE_PERCENT] ?: MemoryTierSettings.DEFAULT_MLT_MIN_SCORE_PERCENT
+        }
+    val mltPromotionRepeats: Flow<Int> =
+        context.dataStore.data.map {
+            it[MLT_PROMOTION_REPEATS] ?: MemoryTierSettings.DEFAULT_MLT_PROMOTION_REPEATS
+        }
     val accessSkills: Flow<Boolean> = context.dataStore.data.map { it[ACCESS_SKILLS] ?: true }
     /** Modify access follows the legacy single access_skills value until explicitly set. */
     val accessSkillsModify: Flow<Boolean> = context.dataStore.data.map { pref ->
@@ -435,6 +450,21 @@ class SettingsManager(private val context: Context) {
     }
     suspend fun saveAccessActiveMemory(enabled: Boolean) {
         context.dataStore.edit { it[ACCESS_ACTIVE_MEMORY] = enabled }
+    }
+    suspend fun saveMemoryTiersEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[MEMORY_TIERS_ENABLED] = enabled }
+    }
+    suspend fun saveMctTokenBudget(budget: Int) {
+        context.dataStore.edit { it[MCT_TOKEN_BUDGET] = budget }
+    }
+    suspend fun saveMmtRetentionDays(days: Int) {
+        context.dataStore.edit { it[MMT_RETENTION_DAYS] = days }
+    }
+    suspend fun saveMltPromotionMinScorePercent(percent: Int) {
+        context.dataStore.edit { it[MLT_PROMOTION_MIN_SCORE_PERCENT] = percent }
+    }
+    suspend fun saveMltPromotionRepeats(repeats: Int) {
+        context.dataStore.edit { it[MLT_PROMOTION_REPEATS] = repeats }
     }
     suspend fun saveAccessSkills(enabled: Boolean) {
         context.dataStore.edit { it[ACCESS_SKILLS] = enabled }

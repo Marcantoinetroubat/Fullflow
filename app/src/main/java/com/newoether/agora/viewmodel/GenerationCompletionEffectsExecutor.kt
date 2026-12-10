@@ -16,14 +16,14 @@ internal data class GenerationCompletionEffectsRequest(
 )
 
 internal data class GenerationCompletionEffectsCallbacks(
-    val onMessagePersisted: ((messageId: String, text: String) -> Unit)?,
+    val onMessagePersisted: ((conversationId: String, messageId: String, text: String) -> Unit)?,
     val onStreamClear: () -> Unit,
     val onLoadingChange: (Boolean) -> Unit,
     val hasQueuedSends: () -> Boolean,
 )
 
 internal fun GenerationCallbacks.completionEffectsCallbacks(
-    onMessagePersisted: ((messageId: String, text: String) -> Unit)?,
+    onMessagePersisted: ((conversationId: String, messageId: String, text: String) -> Unit)?,
 ) = GenerationCompletionEffectsCallbacks(
     onMessagePersisted = onMessagePersisted,
     onStreamClear = onStreamClear,
@@ -43,7 +43,11 @@ internal class GenerationCompletionEffectsExecutor(
     ) {
         try {
             if (request.terminalPersisted && request.text.isNotBlank()) {
-                callbacks.onMessagePersisted?.invoke(request.modelMessageId, request.text)
+                callbacks.onMessagePersisted?.invoke(
+                    request.conversationId,
+                    request.modelMessageId,
+                    request.text,
+                )
             }
         } catch (_: Exception) {
             // Indexing is non-authoritative and must never break terminal cleanup.

@@ -55,7 +55,10 @@ class GenerationManager(
     additionalToolProviders: List<ToolProvider> = emptyList(),
     private val customProviders: () -> List<CustomProviderConfig> = { emptyList() },
 ) {
-    var onMessagePersisted: ((messageId: String, text: String) -> Unit)? = null
+    var onMessagePersisted: ((conversationId: String, messageId: String, text: String) -> Unit)? = null
+
+    /** Invoked after a durable terminal Run; consolidates the three memory tiers. */
+    var onRunFinalized: ((conversationId: String) -> Unit)? = null
 
     /** User-confirmation gate for remote shell mutations. Set by the ViewModel.
      *  Returns true to proceed, false to deny. */
@@ -966,6 +969,9 @@ class GenerationManager(
                 ),
                 callbacks = callbacks.completionEffectsCallbacks(onMessagePersisted),
             )
+            if (terminalPersisted) {
+                runCatching { onRunFinalized?.invoke(conversationId) }
+            }
         }
         GenerationExecutionResult(
             followUpParentMessageId = followUpParentMessageId,

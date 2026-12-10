@@ -18,6 +18,7 @@ import com.newoether.agora.data.ConversationSettings
 import com.newoether.agora.data.DataExporter
 import com.newoether.agora.data.DataImporter
 import com.newoether.agora.data.MemoryManager
+import com.newoether.agora.data.memory.MemoryOrchestrator
 import com.newoether.agora.data.SkillManager
 import com.newoether.agora.data.PredefinedVariables
 import com.newoether.agora.data.forDisplay
@@ -63,6 +64,7 @@ class ChatViewModel(
     private val chatDao: com.newoether.agora.data.local.ChatDao,
     private val settingsManager: com.newoether.agora.data.SettingsManager,
     val memoryManager: MemoryManager,
+    val memoryOrchestrator: MemoryOrchestrator,
     val skillManager: SkillManager,
     private val appContext: Context,
     private val sandboxFactory: SandboxManagerFactory? = null,
@@ -274,7 +276,7 @@ class ChatViewModel(
             customProviders = { settings.customProviders.value },
         ).also { gm ->
             // Gate lives in RagManager.indexMessageForRag (autoCacheEnabled + active model).
-            gm.onMessagePersisted = { messageId, text -> ragManager.indexMessageForRag(messageId, text) }
+            gm.installMemoryJournaling(memoryOrchestrator, ragManager::indexMessageForRag, viewModelScope)
             gm.onConfirmShellCommand = { server, summary -> shellConfirmation.confirm(server, summary) }
         }
     }
@@ -599,7 +601,7 @@ class ChatViewModel(
             currentConversationId = currentConversationId,
             registry = generationRegistry,
             renderStore = renderStore,
-            finalizer = GenerationFinalizer(convRepo, ragManager::indexMessageForRag),
+            finalizer = memoryAwareFinalizer(convRepo, ragManager::indexMessageForRag, memoryOrchestrator),
             failureText = {
                 getApplication<Application>().getString(R.string.failed_to_generate)
             },
@@ -663,6 +665,7 @@ class ChatViewModel(
         settings = settings,
         convRepo = convRepo,
         memoryManager = memoryManager,
+        memoryOrchestrator = memoryOrchestrator,
         skillManager = skillManager,
         providerRegistry = providerRegistry,
         ragManager = ragManager,
@@ -752,7 +755,7 @@ class ChatViewModel(
                     )
                 }
             },
-            onUserMessagePersisted = ragManager::indexMessageForRag,
+            onUserMessagePersisted = userTurnJournal(ragManager::indexMessageForRag, memoryOrchestrator),
             onTreeMutationStart = { conversationId, scrollToTarget ->
                 selectionController.beginTreeMutation(conversationId, scrollToTarget)
             },

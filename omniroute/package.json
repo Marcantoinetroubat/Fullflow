@@ -1,0 +1,47 @@
+{
+  "name": "omniroute",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Self-hosted AI gateway: one OpenAI-compatible endpoint over many providers, with streaming, fallback and a dashboard.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.22.2 <23 || >=24.0.0 <27",
+    "npm": ">=10"
+  },
+  "packageManager": "npm@11.12.1",
+  "bin": {
+    "omniroute": "bin/omniroute"
+  },
+  "workspaces": [
+    "open-sse",
+    "packages/ui-kit",
+    "packages/browser-pool"
+  ],
+  "scripts": {
+    "dev": "next dev --port 20128",
+    "build": "node scripts/build/build-next-isolated.mjs",
+    "build:next": "next build",
+    "start": "next start --port 20128",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "cli": "node bin/omniroute",
+    "check:ui-kit-snapshot": "node scripts/check/ui-kit-snapshot.mjs"
+  },
+  "dependencies": {
+    "next": "16.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "24.10.1",
+    "@types/react": "19.2.2",
+    "@types/react-dom": "19.2.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

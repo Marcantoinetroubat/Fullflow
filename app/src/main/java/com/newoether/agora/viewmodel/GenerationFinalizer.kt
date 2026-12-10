@@ -22,6 +22,8 @@ import kotlinx.coroutines.launch
 class GenerationFinalizer(
     private val convRepo: ConversationRepository,
     private val onIndexMessageForRag: (messageId: String, text: String) -> Unit,
+    private val onTurnPersisted:
+        ((conversationId: String, messageId: String, role: String, text: String) -> Unit)? = null,
 ) {
     /**
      * Persist [messages] as STOPPED for [identity] on [scope]. Returns the launched job; a
@@ -68,7 +70,17 @@ class GenerationFinalizer(
             // RAG is outside the Stop critical path and owns its own eligibility gate.
             if (finalized) {
                 distinct.forEach { message ->
-                    if (message.text.isNotBlank()) onIndexMessageForRag(message.id, message.text)
+                    if (message.text.isNotBlank()) {
+                        onIndexMessageForRag(message.id, message.text)
+                        runCatching {
+                            onTurnPersisted?.invoke(
+                                conversationId,
+                                message.id,
+                                message.participant.name.lowercase(),
+                                message.text,
+                            )
+                        }
+                    }
                 }
             }
         }

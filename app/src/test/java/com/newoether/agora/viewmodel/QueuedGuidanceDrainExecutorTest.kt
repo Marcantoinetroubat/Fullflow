@@ -142,7 +142,7 @@ class QueuedGuidanceDrainExecutorTest {
             onScrollToAbsoluteBottomAfter = { _, messageId ->
                 events += "scroll:$messageId"
             },
-            onUserMessagePersisted = { messageId, text ->
+            onUserMessagePersisted = { _, messageId, text ->
                 events += "indexed:$messageId:$text"
             },
             idFactory = ids::removeFirst,

@@ -1247,4 +1247,21 @@
     <string name="composer_clear_failed">El mensaje se envió, pero no se pudo borrar el borrador.</string>
     <string name="models_show_provider_name">Mostrar nombre del proveedor</string>
     <string name="models_show_provider_name_desc">Añadir el nombre del proveedor al nombre del modelo.</string>
+    <!-- Settings - Three-tier memory -->
+    <string name="memory_tiers_title">Three-level memory</string>
+    <string name="memory_tiers_enable">Enable 3-tier memory</string>
+    <string name="memory_tiers_enable_desc">Working memory (MCT) and the session journal (MMT) are injected into prompts; durable notes go to MLT</string>
+    <string name="memory_tier_stats_desc">MCT = RAM working buffer · MMT = durable daily journal · MLT = long-term notes</string>
+    <string name="memory_tier_stats">MCT %1$d · MMT %2$d · MLT %3$d</string>
+    <string name="memory_mct_budget">Working memory (MCT) budget</string>
+    <string name="memory_mct_budget_value">%1$d tokens</string>
+    <string name="memory_mmt_retention">Journal retention (MMT)</string>
+    <string name="memory_mmt_retention_value">%1$d days</string>
+    <string name="memory_mlt_threshold">Promotion threshold (MLT)</string>
+    <string name="memory_mlt_threshold_value">%1$d%%</string>
+    <string name="memory_mlt_repeats">Repetitions required for promotion</string>
+    <string name="memory_mlt_repeats_value">%1$d</string>
+    <string name="memory_purge_journal">Clear session journal</string>
+    <string name="memory_purge_journal_desc">Deletes the MMT journal and the RAM buffer. Persistent MLT notes stay.</string>
+    <string name="memory_purge_journal_done">Session memory cleared</string>
 </resources>

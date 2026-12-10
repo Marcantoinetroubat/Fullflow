@@ -8,6 +8,7 @@ import com.newoether.agora.api.util.ContextTokenEstimator
 import com.newoether.agora.api.util.prepareMessages
 import com.newoether.agora.data.ConversationSettings
 import com.newoether.agora.data.MemoryManager
+import com.newoether.agora.data.memory.MemoryOrchestrator
 import com.newoether.agora.data.SkillManager
 import com.newoether.agora.data.PredefinedVariables
 import com.newoether.agora.data.SystemPromptEntry
@@ -60,6 +61,7 @@ class GenerationRequestBuilder(
     private val settings: SettingsRepository,
     private val convRepo: ConversationRepository,
     private val memoryManager: MemoryManager,
+    private val memoryOrchestrator: MemoryOrchestrator,
     private val skillManager: SkillManager,
     private val providerRegistry: ProviderRegistry,
     private val ragManager: RagManager,
@@ -298,7 +300,7 @@ class GenerationRequestBuilder(
                 assistantPrepend = null,
                 assistantPostpend = null,
                 promptTemplate = promptTemplate,
-                requestResolver = createRequestResolver(promptTemplate, selectedModelId),
+                requestResolver = createRequestResolver(promptTemplate, selectedModelId, conversationId),
             )
         }
         return GenerationAdmissionSnapshot(
@@ -360,7 +362,7 @@ class GenerationRequestBuilder(
             promptSettings = capturePromptSettings(),
             systemPromptIdOverride = systemPromptIdOverride,
         )
-        val resolved = resolvePromptTemplate(promptTemplate, selectedModelId)
+        val resolved = resolvePromptTemplate(promptTemplate, selectedModelId, conversationId)
         return GenerationContextProjectionSnapshot(
             config = baseConfig.copy(
                 effectiveSystemPrompt = resolved.systemPrompt,
@@ -525,8 +527,9 @@ class GenerationRequestBuilder(
     private fun createRequestResolver(
         promptTemplate: GenerationPromptTemplate,
         activeModel: String,
+        conversationId: String,
     ): ProviderRequestResolver = ProviderRequestResolver { messages, providerConfig ->
-        val resolved = resolvePromptTemplate(promptTemplate, activeModel)
+        val resolved = resolvePromptTemplate(promptTemplate, activeModel, conversationId)
         val fixedTokenCost = ContextTokenEstimator.estimateFixed(
             systemPrompt = resolved.systemPrompt,
             tools = providerConfig.tools.orEmpty(),
@@ -554,12 +557,18 @@ class GenerationRequestBuilder(
     private suspend fun resolvePromptTemplate(
         promptTemplate: GenerationPromptTemplate,
         activeModel: String,
+        conversationId: String,
     ): ResolvedPrompt = withContext(Dispatchers.Default) {
         coroutineScope {
             val includeActiveMemory = settings.accessActiveMemory.value
+            val includeMemoryTiers = settings.memoryTiersEnabled.value
             val includeSkillCatalog = settings.accessSkills.value
             val activeMemoryDeferred = async(Dispatchers.IO) {
-                if (includeActiveMemory) memoryManager.getActiveMemory() else ""
+                val active = if (includeActiveMemory) memoryManager.getActiveMemory() else ""
+                val tiers = if (includeMemoryTiers) memoryOrchestrator.promptBlock(conversationId) else ""
+                listOf(active, tiers)
+                    .filter { it.isNotBlank() }
+                    .joinToString("\n\n")
             }
             val skillCatalogDeferred = async {
                 if (includeSkillCatalog) skillManager.catalog() else ""
@@ -571,7 +580,7 @@ class GenerationRequestBuilder(
                 now = java.util.Date(),
                 modelId = modelId,
                 activeMemory = activeMemoryDeferred.await()
-                    .takeIf { includeActiveMemory }
+                    .takeIf { includeActiveMemory || includeMemoryTiers }
                     .orEmpty(),
                 skillCatalog = skillCatalogDeferred.await()
                     .takeIf { includeSkillCatalog }

@@ -69,7 +69,7 @@ class GenerationCompletionEffectsExecutorTest {
         val events = mutableListOf<String>()
         val executor = executor(events, appInForeground = false)
         val callbacks = GenerationCompletionEffectsCallbacks(
-            onMessagePersisted = { _, _ ->
+            onMessagePersisted = { _, _, _ ->
                 events += "index"
                 throw IllegalStateException("index failure")
             },
@@ -121,7 +121,7 @@ class GenerationCompletionEffectsExecutorTest {
         events: MutableList<String>,
         hasQueuedSends: () -> Boolean = { false },
     ) = GenerationCompletionEffectsCallbacks(
-        onMessagePersisted = { id, text -> events += "index:$id:$text" },
+        onMessagePersisted = { _, id, text -> events += "index:$id:$text" },
         onStreamClear = { events += "clear" },
         onLoadingChange = { events += "loading:$it" },
         hasQueuedSends = hasQueuedSends,

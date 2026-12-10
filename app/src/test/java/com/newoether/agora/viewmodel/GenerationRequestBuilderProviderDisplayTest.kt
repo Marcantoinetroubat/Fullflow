@@ -5,6 +5,7 @@ import com.newoether.agora.R
 import com.newoether.agora.data.ConversationSettings
 import com.newoether.agora.data.CustomProviderConfig
 import com.newoether.agora.data.MemoryManager
+import com.newoether.agora.data.memory.MemoryOrchestrator
 import com.newoether.agora.data.PredefinedVariables
 import com.newoether.agora.data.PromptItemType
 import com.newoether.agora.data.PromptTemplateItem
@@ -62,10 +63,12 @@ class GenerationRequestBuilderProviderDisplayTest {
         every { settings.webSearchEnabled } returns MutableStateFlow(true)
         every { settings.shellEnabled } returns MutableStateFlow(true)
         every { settings.localLowContextModeEnabled } returns MutableStateFlow(true)
+        every { settings.memoryTiersEnabled } returns MutableStateFlow(true)
         val builder = GenerationRequestBuilder(
             settings = settings,
             convRepo = mockk<ConversationRepository>(),
             memoryManager = mockk<MemoryManager>(),
+            memoryOrchestrator = mockk<MemoryOrchestrator>(),
             skillManager = mockk<SkillManager>(),
             providerRegistry = mockk<ProviderRegistry>(),
             ragManager = mockk<RagManager>(),
@@ -204,6 +207,7 @@ class GenerationRequestBuilderProviderDisplayTest {
             settings = settings,
             convRepo = mockk<ConversationRepository>(),
             memoryManager = mockk<MemoryManager>(),
+            memoryOrchestrator = mockk<MemoryOrchestrator>(),
             skillManager = mockk<SkillManager>(),
             providerRegistry = providerRegistry,
             ragManager = mockk<RagManager>(),
@@ -252,6 +256,7 @@ class GenerationRequestBuilderProviderDisplayTest {
             settings = settings,
             convRepo = mockk<ConversationRepository>(),
             memoryManager = mockk<MemoryManager>(),
+            memoryOrchestrator = mockk<MemoryOrchestrator>(),
             skillManager = mockk<SkillManager>(),
             providerRegistry = providerRegistry,
             ragManager = mockk<RagManager>(),
@@ -282,6 +287,9 @@ private class RequestBuilderFixture(
     val settings = mockk<SettingsRepository>()
     val conversations = mockk<ConversationRepository>()
     val memoryManager = mockk<MemoryManager>()
+    val memoryOrchestrator = mockk<MemoryOrchestrator>().also {
+        every { it.promptBlock(any()) } returns ""
+    }
     val skillManager = mockk<SkillManager>()
     private val providerRegistry = mockk<ProviderRegistry>()
     private val ragManager = mockk<RagManager>()
@@ -358,6 +366,7 @@ private class RequestBuilderFixture(
         every { settings.accessSavedMemories } returns MutableStateFlow(true)
         every { settings.accessActiveMemory } returns MutableStateFlow(true)
         every { settings.accessPastConversations } returns MutableStateFlow(true)
+        every { settings.memoryTiersEnabled } returns MutableStateFlow(true)
         every { settings.modelSearchMethod } returns MutableStateFlow("keyword")
         every { settings.ragThreshold } returns MutableStateFlow(0.5f)
         every { settings.searchMatchLimit } returns MutableStateFlow(10)
@@ -398,6 +407,7 @@ private class RequestBuilderFixture(
             settings = settings,
             convRepo = conversations,
             memoryManager = memoryManager,
+            memoryOrchestrator = memoryOrchestrator,
             skillManager = skillManager,
             providerRegistry = providerRegistry,
             ragManager = ragManager,

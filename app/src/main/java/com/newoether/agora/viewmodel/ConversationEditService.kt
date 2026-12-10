@@ -124,7 +124,7 @@ internal class ConversationEditService(
         streamingMessage: ChatMessage,
     ) -> Unit,
     private val awaitProjectedPath: suspend (conversationId: String, messageId: String) -> Unit,
-    private val onUserMessagePersisted: (messageId: String, text: String) -> Unit,
+    private val onUserMessagePersisted: (conversationId: String, messageId: String, text: String) -> Unit,
     private val idFactory: () -> String = { UUID.randomUUID().toString() },
 ) {
     suspend fun edit(
@@ -244,7 +244,7 @@ internal class ConversationEditService(
                         return@lock
                     }
                     runCatching {
-                        onUserMessagePersisted(newUser.id, request.newText)
+                        onUserMessagePersisted(request.conversationId, newUser.id, request.newText)
                     }.onFailure { error ->
                         DebugLog.w(
                             "MessageGenerationController",

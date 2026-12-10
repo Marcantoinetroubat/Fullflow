@@ -49,7 +49,7 @@ internal class QueuedGuidanceDrainExecutor(
         streamingMessage: ChatMessage,
     ) -> Unit,
     private val onScrollToAbsoluteBottomAfter: (conversationId: String, messageId: String) -> Unit,
-    private val onUserMessagePersisted: (messageId: String, text: String) -> Unit,
+    private val onUserMessagePersisted: (conversationId: String, messageId: String, text: String) -> Unit,
     private val idFactory: () -> String = { UUID.randomUUID().toString() },
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
@@ -226,7 +226,7 @@ internal class QueuedGuidanceDrainExecutor(
                     }
                     committedUsers.forEach { user ->
                         if (user.text.isNotBlank()) {
-                            runCatching { onUserMessagePersisted(user.id, user.text) }
+                            runCatching { onUserMessagePersisted(conversationId, user.id, user.text) }
                                 .onFailure { error ->
                                     DebugLog.w(
                                         "MessageGenerationController",

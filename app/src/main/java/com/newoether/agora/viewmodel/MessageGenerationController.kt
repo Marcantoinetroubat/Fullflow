@@ -140,7 +140,7 @@ internal class MessageGenerationController(
     // indexing covers the user's side too -the model reply is indexed at generation end
     // via GenerationManager.onMessagePersisted, and without this hook user messages only
     // ever entered the cache through a manual full re-cache. Enqueues background work only.
-    private val onUserMessagePersisted: (messageId: String, text: String) -> Unit = { _, _ -> },
+    private val onUserMessagePersisted: (conversationId: String, messageId: String, text: String) -> Unit = { _, _, _ -> },
     /** Covers destructive tree mutation until ChatApp has settled the resulting path. */
     private val onTreeMutationStart: suspend (
         conversationId: String,
@@ -161,7 +161,7 @@ internal class MessageGenerationController(
     )
     private val terminalSettlement = GenerationTerminalSettlementController(
         conversations = convRepo,
-        stopFinalizer = GenerationFinalizer(convRepo) { _, _ -> },
+        stopFinalizer = GenerationFinalizer(convRepo, { _, _ -> }),
         runFinalizationEffects = RunFinalizationEffectCoordinator(),
         failureText = { appContext.getString(R.string.failed_to_generate) },
         toUiMessage = { it.toUiChatMessage(appContext) },

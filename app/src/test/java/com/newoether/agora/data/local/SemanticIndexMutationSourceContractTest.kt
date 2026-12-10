@@ -432,7 +432,12 @@ class SemanticIndexMutationSourceContractTest {
         )
         assertTrue(
             generationManager.contains(
-                "it.onMessagePersisted = ragManager::indexMessageForRag",
+                "it.onMessagePersisted = { conversationId, messageId, text ->",
+            ),
+        )
+        assertTrue(
+            generationManager.contains(
+                "ragManager.indexMessageForRag(messageId, text)",
             ),
         )
 

@@ -25,7 +25,7 @@ class GenerationFinalizerTest {
             effectId = "stop-7",
         )
         val completion = CompletableDeferred<com.newoether.agora.model.ConversationCommand.PersistenceSettled>()
-        val finalizer = GenerationFinalizer(repository) { _, _ -> }
+        val finalizer = GenerationFinalizer(repository, { _, _ -> })
 
         val job = finalizer.launchStopFinalization(
             scope = this,

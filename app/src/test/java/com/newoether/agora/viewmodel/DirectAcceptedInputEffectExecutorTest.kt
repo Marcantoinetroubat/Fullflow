@@ -358,7 +358,7 @@ class DirectAcceptedInputEffectExecutorTest {
                     events += "publish-new:$modelId"
                     selectNewConversation
                 },
-                onUserMessagePersisted = { messageId, _ ->
+                onUserMessagePersisted = { _, messageId, _ ->
                     events += "persist-user:$messageId"
                 },
                 onGenerateTitle = { events += "generate-title" },

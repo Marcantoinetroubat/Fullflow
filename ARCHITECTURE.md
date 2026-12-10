@@ -363,6 +363,23 @@ Tool providers are capability-oriented:
 Provider signatures are opaque protocol state. A segment records the originating
 provider, and signatures must never be replayed into another provider protocol.
 
+### 6.1 Three-tier memory
+
+`MemoryOrchestrator` (process-scoped in `AppContainer`) owns the full memory tiers:
+
+- **MCT** — RAM-only working buffer per conversation, token-bounded and LRU-capped,
+  cleared when a Run finishes;
+- **MMT** — append-only JSONL journal per UTC day under `filesDir/memory_journal`,
+  pruned by retention;
+- **MLT** — promotion into the normal `long_term_memory.md` memory file through
+  `MemoryManager`, deduplicated by a hash ledger.
+
+Durable USER/MODEL persistence bridges into the orchestrator after the existing RAG
+enqueue; `GenerationRequestBuilder` appends the tier block to the active-memory prompt
+slot; a durable terminal Run triggers promotion and the MCT clear. The whole subsystem is
+disabled by one setting and never changes the Room graph. See
+`development/three-tier-memory.md`.
+
 ## 7. Persistence
 
 Room database version 22 contains six entities:
@@ -401,7 +418,8 @@ and encryption failure deliberately falls back to plaintext to avoid data loss; 
 documentation must not describe the envelope as an unconditional invariant.
 
 The filesystem holds processed attachments, fork-owned attachment copies, memory
-Markdown files, local models, sandbox files, imports, exports, and backups. File
+Markdown files, the MMT session journal, local models, sandbox files, imports, exports,
+and backups. File
 deletion is intentionally reference-aware because older imports or forks can contain
 aliased paths.
 

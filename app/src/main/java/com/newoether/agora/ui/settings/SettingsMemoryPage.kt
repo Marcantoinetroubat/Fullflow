@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.newoether.agora.R
+import com.newoether.agora.data.memory.MemoryTierStats
 import com.newoether.agora.ui.components.clearFocusOnTap
 import com.newoether.agora.util.DebugLog
 import com.newoether.agora.viewmodel.ChatViewModel
@@ -40,8 +41,20 @@ fun SettingsMemoryPage(viewModel: ChatViewModel, onBack: () -> Unit) {
     val accessActiveMemory by viewModel.settings.accessActiveMemory.collectAsState()
     val catalogRevision by viewModel.memoryManager.catalogRevision.collectAsState()
     val activeMemoryRevision by viewModel.memoryManager.activeMemoryRevision.collectAsState()
+    val memoryTiersEnabled by viewModel.settings.memoryTiersEnabled.collectAsState()
+    val mctTokenBudget by viewModel.settings.mctTokenBudget.collectAsState()
+    val mmtRetentionDays by viewModel.settings.mmtRetentionDays.collectAsState()
+    val mltPromotionScore by viewModel.settings.mltPromotionMinScorePercent.collectAsState()
+    val mltPromotionRepeats by viewModel.settings.mltPromotionRepeats.collectAsState()
+    val memoryTierRevision by viewModel.memoryOrchestrator.revision.collectAsState()
+    var tierStats by remember { mutableStateOf(MemoryTierStats()) }
+    var mctBudgetDraft by remember(mctTokenBudget) { mutableStateOf(mctTokenBudget.toFloat()) }
+    var mmtRetentionDraft by remember(mmtRetentionDays) { mutableStateOf(mmtRetentionDays.toFloat()) }
+    var mltScoreDraft by remember(mltPromotionScore) { mutableStateOf(mltPromotionScore.toFloat()) }
+    var mltRepeatsDraft by remember(mltPromotionRepeats) { mutableStateOf(mltPromotionRepeats.toFloat()) }
     val scope = rememberCoroutineScope()
     val unknownError = stringResource(R.string.unknown_error)
+    val purgeDoneText = stringResource(R.string.memory_purge_journal_done)
     var activeMemoryContent by remember { mutableStateOf("") }
     var memoryFiles by remember { mutableStateOf<List<com.newoether.agora.data.MemoryManager.MemoryFileInfo>>(emptyList()) }
     var memoryLoaded by remember { mutableStateOf(false) }
@@ -73,6 +86,16 @@ fun SettingsMemoryPage(viewModel: ChatViewModel, onBack: () -> Unit) {
             reportMemoryFailure("Unable to load memories", error)
         }
         memoryLoaded = true
+    }
+    LaunchedEffect(memoryTierRevision, memoryTiersEnabled) {
+        tierStats = if (!memoryTiersEnabled) {
+            MemoryTierStats()
+        } else {
+            withContext(Dispatchers.IO) {
+                runCatching { viewModel.memoryOrchestrator.stats() }
+                    .getOrDefault(MemoryTierStats())
+            }
+        }
     }
     val showDocFab by viewModel.settings.showDocumentationFab.collectAsState()
 
@@ -108,6 +131,135 @@ fun SettingsMemoryPage(viewModel: ChatViewModel, onBack: () -> Unit) {
                             )
                         }
                     )
+                )
+
+                SettingsGroup(
+                    title = stringResource(R.string.memory_tiers_title),
+                    items = buildList {
+                        add({
+                            SettingsItem(
+                                headlineContent = { Text(stringResource(R.string.memory_tiers_enable)) },
+                                supportingContent = { Text(stringResource(R.string.memory_tiers_enable_desc)) },
+                                leadingContent = { Icon(Icons.Default.Memory, null, tint = MaterialTheme.colorScheme.primary) },
+                                trailingContent = {
+                                    Switch(
+                                        checked = memoryTiersEnabled,
+                                        onCheckedChange = { viewModel.settings.setMemoryTiersEnabled(it) },
+                                    )
+                                },
+                                modifier = Modifier.clickable {
+                                    viewModel.settings.setMemoryTiersEnabled(!memoryTiersEnabled)
+                                }
+                            )
+                        })
+                        if (memoryTiersEnabled) {
+                            add {
+                                SettingsItem(
+                                    headlineContent = { Text(stringResource(R.string.memory_tier_stats, tierStats.mctEntries, tierStats.mmtEntries, tierStats.mltEntries)) },
+                                    supportingContent = { Text(stringResource(R.string.memory_tier_stats_desc)) },
+                                    leadingContent = { Icon(Icons.Default.Star, null, tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)) },
+                                )
+                            }
+                        }
+                        add {
+                            SettingsItem(
+                                headlineContent = { Text(stringResource(R.string.memory_mct_budget)) },
+                                supportingContent = {
+                                    Column {
+                                        Text(stringResource(R.string.memory_mct_budget_value, mctTokenBudget))
+                                        Slider(
+                                            value = mctBudgetDraft,
+                                            onValueChange = { mctBudgetDraft = it },
+                                            onValueChangeFinished = {
+                                                viewModel.settings.setMctTokenBudget(mctBudgetDraft.toInt())
+                                            },
+                                            valueRange = 100f..2000f,
+                                            steps = 18,
+                                            enabled = memoryTiersEnabled,
+                                        )
+                                    }
+                                },
+                                leadingContent = { Icon(Icons.Default.Memory, null, tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)) },
+                            )
+                        }
+                        add {
+                            SettingsItem(
+                                headlineContent = { Text(stringResource(R.string.memory_mmt_retention)) },
+                                supportingContent = {
+                                    Column {
+                                        Text(stringResource(R.string.memory_mmt_retention_value, mmtRetentionDays))
+                                        Slider(
+                                            value = mmtRetentionDraft,
+                                            onValueChange = { mmtRetentionDraft = it },
+                                            onValueChangeFinished = {
+                                                viewModel.settings.setMmtRetentionDays(
+                                                    mmtRetentionDraft.toInt().coerceAtLeast(1),
+                                                )
+                                            },
+                                            valueRange = 1f..365f,
+                                            enabled = memoryTiersEnabled,
+                                        )
+                                    }
+                                },
+                                leadingContent = { Icon(Icons.Default.Description, null, tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)) },
+                            )
+                        }
+                        add {
+                            SettingsItem(
+                                headlineContent = { Text(stringResource(R.string.memory_mlt_threshold)) },
+                                supportingContent = {
+                                    Column {
+                                        Text(stringResource(R.string.memory_mlt_threshold_value, mltPromotionScore))
+                                        Slider(
+                                            value = mltScoreDraft,
+                                            onValueChange = { mltScoreDraft = it },
+                                            onValueChangeFinished = {
+                                                viewModel.settings.setMltPromotionMinScorePercent(
+                                                    mltScoreDraft.toInt(),
+                                                )
+                                            },
+                                            valueRange = 0f..100f,
+                                            steps = 19,
+                                            enabled = memoryTiersEnabled,
+                                        )
+                                        Text(stringResource(R.string.memory_mlt_repeats_value, mltPromotionRepeats))
+                                        Slider(
+                                            value = mltRepeatsDraft,
+                                            onValueChange = { mltRepeatsDraft = it },
+                                            onValueChangeFinished = {
+                                                viewModel.settings.setMltPromotionRepeats(
+                                                    mltRepeatsDraft.toInt().coerceAtLeast(1),
+                                                )
+                                            },
+                                            valueRange = 1f..10f,
+                                            steps = 8,
+                                            enabled = memoryTiersEnabled,
+                                        )
+                                    }
+                                },
+                                leadingContent = { Icon(Icons.Default.Star, null, tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)) },
+                            )
+                        }
+                        add {
+                            SettingsItem(
+                                headlineContent = { Text(stringResource(R.string.memory_purge_journal)) },
+                                supportingContent = { Text(stringResource(R.string.memory_purge_journal_desc)) },
+                                leadingContent = { Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error) },
+                                modifier = Modifier.clickable(enabled = !memoryOperationInFlight) {
+                                    if (!memoryOperationInFlight) {
+                                        memoryOperationInFlight = true
+                                        scope.launch {
+                                            withContext(Dispatchers.IO) {
+                                                runCatching { viewModel.memoryOrchestrator.clearSessionMemory() }
+                                            }
+                                            viewModel.emitSnackbar(purgeDoneText)
+                                            memoryOperationInFlight = false
+                                        }
+                                    }
+                                }
+                            )
+                        }
+                    }
                 )
 
                 SettingsGroup(

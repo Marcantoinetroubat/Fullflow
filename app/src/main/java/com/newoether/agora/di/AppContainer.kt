@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.Context
 import com.newoether.agora.data.MemoryManager
 import com.newoether.agora.data.SkillManager
+import com.newoether.agora.data.memory.MemoryOrchestrator
+import com.newoether.agora.data.memory.MemoryTierSettings
 import com.newoether.agora.data.SettingsManager
 import com.newoether.agora.data.local.ChatDao
 import com.newoether.agora.data.local.ChatDatabase
@@ -72,6 +74,21 @@ class AppContainer(
     val settingsManager: SettingsManager by lazy { SettingsManager(appContext) }
     val memoryManager: MemoryManager by lazy { MemoryManager(appContext) }
     val skillManager: SkillManager by lazy { SkillManager(appContext) }
+    val memoryOrchestrator: MemoryOrchestrator by lazy {
+        MemoryOrchestrator(
+            memoryManager = memoryManager,
+            filesDir = appContext.filesDir,
+            settingsProvider = {
+                MemoryTierSettings(
+                    enabled = settingsRepository.memoryTiersEnabled.value,
+                    mctTokenBudget = settingsRepository.mctTokenBudget.value,
+                    mmtRetentionDays = settingsRepository.mmtRetentionDays.value,
+                    mltPromotionMinScorePercent = settingsRepository.mltPromotionMinScorePercent.value,
+                    mltPromotionRepeats = settingsRepository.mltPromotionRepeats.value,
+                )
+            },
+        )
+    }
     val chatDao: ChatDao by lazy { database.chatDao() }
 
     // ── Repositories ──────────────────────────────────────────
@@ -208,6 +225,7 @@ class AppContainer(
             convRepo = conversationRepository,
             settings = settingsRepository,
             memoryManager = memoryManager,
+            memoryOrchestrator = memoryOrchestrator,
             skillManager = skillManager,
             providerRegistry = providerRegistry,
             localProvider = localProvider,
@@ -277,7 +295,8 @@ class AppContainer(
 
     fun chatViewModelFactory(): ChatViewModelFactory =
         ChatViewModelFactory(
-            application, database, chatDao, settingsManager, memoryManager, skillManager, appContext, sandboxManagerFactory,
+            application, database, chatDao, settingsManager, memoryManager, memoryOrchestrator,
+            skillManager, appContext, sandboxManagerFactory,
             autoBackupManager, conversationRepository, settingsRepository, conversationSettingsTransfers,
             ::startProcessServices, localProvider, providerRegistry,
             taskManager, loopManager, automationToolProvider, conversationExecutionCoordinator,

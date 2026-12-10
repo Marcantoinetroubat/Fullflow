@@ -93,7 +93,7 @@ internal class DirectAcceptedInputEffectExecutor(
     private val isConversationOpen: (String) -> Boolean,
     private val applyCommittedNewConversationState: suspend (String) -> Unit,
     private val publishNewConversation: suspend (String, String, Long) -> Boolean,
-    private val onUserMessagePersisted: (messageId: String, text: String) -> Unit,
+    private val onUserMessagePersisted: (conversationId: String, messageId: String, text: String) -> Unit,
     private val onGenerateTitle: (String) -> Unit,
     private val idFactory: () -> String = { UUID.randomUUID().toString() },
     private val clock: () -> Long = System::currentTimeMillis,
@@ -231,7 +231,7 @@ internal class DirectAcceptedInputEffectExecutor(
                     applyCommittedNewConversationStateIfNeeded()
                     bindingOutcome = state.finishInputPersistence(request.inputEffect.identity)
                     runBound = bindingOutcome is ConversationGenerationState.RunBindingOutcome.Active
-                    notifyPersistedUser(userMessageId, request.userText)
+                    notifyPersistedUser(request.conversationId, userMessageId, request.userText)
                     val accepted = SendAcceptance.Direct(userMessageId, request.conversationId)
                     acceptanceNotifier.notify(
                         accepted,
@@ -370,9 +370,9 @@ internal class DirectAcceptedInputEffectExecutor(
     ): T = if (alreadyHoldsLock) block()
     else executionCoordinator.withConversationLock(conversationId, block)
 
-    private suspend fun notifyPersistedUser(messageId: String, text: String) {
+    private suspend fun notifyPersistedUser(conversationId: String, messageId: String, text: String) {
         if (text.isNotBlank()) {
-            runCatching { onUserMessagePersisted(messageId, text) }
+            runCatching { onUserMessagePersisted(conversationId, messageId, text) }
                 .onFailure { error ->
                     DebugLog.w(
                         "AcceptedInputExecutor",

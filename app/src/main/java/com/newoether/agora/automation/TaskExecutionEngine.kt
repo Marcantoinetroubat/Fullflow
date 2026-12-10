@@ -5,6 +5,7 @@ import android.content.Context
 import com.newoether.agora.api.HttpClient
 import com.newoether.agora.api.local.LocalProvider
 import com.newoether.agora.data.MemoryManager
+import com.newoether.agora.data.memory.MemoryOrchestrator
 import com.newoether.agora.data.SkillManager
 import com.newoether.agora.data.repository.ConversationRepository
 import com.newoether.agora.data.repository.SettingsRepository
@@ -75,6 +76,7 @@ class TaskExecutionEngine(
     private val convRepo: ConversationRepository,
     private val settings: SettingsRepository,
     private val memoryManager: MemoryManager,
+    private val memoryOrchestrator: MemoryOrchestrator,
     private val skillManager: SkillManager,
     private val providerRegistry: ProviderRegistry,
     localProvider: LocalProvider,
@@ -155,7 +157,17 @@ class TaskExecutionEngine(
         scope = appScope,
         emitSnackbar = {},
     )
-    private val stopFinalizer = GenerationFinalizer(convRepo, ragManager::indexMessageForRag)
+    private val stopFinalizer = GenerationFinalizer(
+        convRepo,
+        ragManager::indexMessageForRag,
+        onTurnPersisted = { conversationId, messageId, role, text ->
+            if (role == "user") {
+                memoryOrchestrator.recordUserTurn(conversationId, messageId, text)
+            } else {
+                memoryOrchestrator.recordModelTurn(conversationId, messageId, text)
+            }
+        },
+    )
     private val runFinalizationEffects = RunFinalizationEffectCoordinator()
     private val titleGenerator = ConversationTitleGenerator(convRepo, settings, providerRegistry)
     private val contextCompactor = ContextCompactor(
@@ -167,7 +179,7 @@ class TaskExecutionEngine(
     private val acceptedInputGraphWriter = AcceptedInputGraphWriter(convRepo)
     private val terminalSettlement = GenerationTerminalSettlementController(
         conversations = convRepo,
-        stopFinalizer = GenerationFinalizer(convRepo) { _, _ -> },
+        stopFinalizer = GenerationFinalizer(convRepo, { _, _ -> }),
         runFinalizationEffects = RunFinalizationEffectCoordinator(),
         failureText = { "Generation failed" },
         toUiMessage = { it.toUiChatMessage(appContext) },
@@ -344,7 +356,11 @@ class TaskExecutionEngine(
         // Foreground Task/Loop executions share the exact same prompt and session trust state as
         // Chat. ShellConfirmationController itself fails fast when no Activity is visible.
         it.onConfirmShellCommand = shellConfirmation::confirm
-        it.onMessagePersisted = ragManager::indexMessageForRag
+        it.onMessagePersisted = { conversationId, messageId, text ->
+            ragManager.indexMessageForRag(messageId, text)
+            memoryOrchestrator.recordModelTurn(conversationId, messageId, text)
+        }
+        it.onRunFinalized = { conversationId -> memoryOrchestrator.onRunFinished(conversationId) }
     }
 
     /**
@@ -483,6 +499,7 @@ class TaskExecutionEngine(
                 settings = settings,
                 convRepo = convRepo,
                 memoryManager = memoryManager,
+                memoryOrchestrator = memoryOrchestrator,
                 skillManager = skillManager,
                 providerRegistry = providerRegistry,
                 ragManager = ragManager,
@@ -600,7 +617,10 @@ class TaskExecutionEngine(
             )
             runCreated = true
             if (userText.isNotBlank()) {
-                runCatching { ragManager.indexMessageForRag(userMessageId, userText) }
+                runCatching {
+                    ragManager.indexMessageForRag(userMessageId, userText)
+                    memoryOrchestrator.recordUserTurn(conversationId, userMessageId, userText)
+                }
                     .onFailure { error ->
                         DebugLog.w(
                             "TaskExecutionEngine",

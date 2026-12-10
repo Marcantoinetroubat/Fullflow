@@ -36,4 +36,6 @@ app/src/fdroid/jniLibs/arm64-v8a/
 # Claude Code
 /.claude/
 signing.properties
+*.keystore
+*.jks
 AGENTS.md
